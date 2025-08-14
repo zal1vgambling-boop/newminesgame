@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Генератор сигналов</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800;900&display=swap">
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            font-family: 'Montserrat', 'Segoe UI', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a1a1a, #0d0d0d);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            background: #2a2a2a;
+            border-radius: 14px;
+            padding: 15px;
+            width: 95%;
+            max-width: 500px;
+            text-align: center;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(120, 120, 120, 0.4);
+        }
+        
+        .title {
+            color: #4da6ff;
+            font-size: 20px;
+            font-weight: 900;
+            margin-bottom: 15px;
+            text-shadow: 0 0 10px rgba(77, 166, 255, 0.5);
+            letter-spacing: 1px;
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+        
+        .cell {
+            background: #3a3a3a;
+            border-radius: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            aspect-ratio: 1.5/1;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .cell.has-content::before {
+            content: '1W';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: rgba(150, 150, 150, 0.7);
+            font-weight: 900;
+            font-style: italic;
+            font-size: 24px;
+        }
+        
+        .signal-btn {
+            background: linear-gradient(to bottom, #4da6ff, #0066cc);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 15px 0;
+            font-size: 18px;
+            font-weight: 900;
+            cursor: pointer;
+            width: 100%;
+            margin-bottom: 15px;
+            transition: transform 0.2s;
+        }
+        
+        .signal-btn:active {
+            transform: translateY(2px);
+        }
+        
+        .number-buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .num-btn {
+            background: #3a3a3a;
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 0;
+            font-size: 16px;
+            font-weight: 900;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .num-btn.active {
+            background: #4da6ff;
+            box-shadow: 0 0 10px rgba(77, 166, 255, 0.7);
+        }
+        
+        .star {
+            font-size: 32px;
+            color: #4da6ff;
+            text-shadow: 0 0 10px rgba(77, 166, 255, 0.8);
+            animation: appear 0.3s ease-out;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .status-text {
+            color: #4da6ff;
+            font-size: 16px;
+            margin: 10px 0;
+            min-height: 24px;
+        }
+        
+        .footer {
+            margin-top: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .footer-note {
+            color: #909090;
+            font-size: 12px;
+            margin-bottom: 10px;
+        }
+        
+        .close-btn {
+            background: #ff5555;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .close-btn:active {
+            transform: translateY(2px);
+        }
+        
+        @keyframes appear {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Адаптация для маленьких экранов */
+        @media (max-width: 400px) {
+            .title {
+                font-size: 18px;
+            }
+            
+            .cell.has-content::before {
+                font-size: 20px;
+            }
+            
+            .signal-btn, .num-btn {
+                padding: 12px 0;
+                font-size: 15px;
+            }
+            
+            .star {
+                font-size: 28px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="title">AI BOT SIGNAL V2</div>
+        
+        <div class="grid" id="gameGrid"></div>
+        
+        <div class="status-text" id="statusText"></div>
+        
+        <button class="signal-btn" id="signalButton">ПОЛУЧИТЬ СИГНАЛ</button>
+        
+        <div class="number-buttons">
+            <button class="num-btn" data-stars="2">2</button>
+            <button class="num-btn active" data-stars="3">3</button>
+            <button class="num-btn" data-stars="5">5</button>
+            <button class="num-btn" data-stars="7">7</button>
+        </div>
+    </div>
+    
+    <div class="footer">
+        <div class="footer-note">СОЗДАТЕЛЬ СИГНАЛОВ: @AI_1WINSIGNAL_BOT</div>
+        <button class="close-btn" id="closeButton">ЗАКРЫТЬ</button>
+    </div>
+
+    <script>
+        // Инициализация Telegram WebApp
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            const grid = document.getElementById('gameGrid');
+            const signalButton = document.getElementById('signalButton');
+            const numButtons = document.querySelectorAll('.num-btn');
+            const closeButton = document.getElementById('closeButton');
+            const statusText = document.getElementById('statusText');
+            
+            let starsCount = 3;
+            let isGenerating = false;
+            
+            // Создание сетки 5x5
+            for (let i = 0; i < 25; i++) {
+                const cell = document.createElement('div');
+                cell.classList.add('cell', 'has-content');
+                grid.appendChild(cell);
+            }
+            
+            // Обработчики кнопок
+            numButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    if (isGenerating) return;
+                    numButtons.forEach(btn => btn.classList.remove('active'));
+                    button.classList.add('active');
+                    starsCount = parseInt(button.dataset.stars);
+                });
+            });
+            
+            // Кнопка генерации сигнала
+            signalButton.addEventListener('click', function() {
+                if (isGenerating) return;
+                isGenerating = true;
+                
+                const originalText = this.textContent;
+                this.textContent = 'ПОДКЛЮЧЕНИЕ...';
+                this.disabled = true;
+                numButtons.forEach(btn => btn.disabled = true);
+                
+                clearCells();
+                statusText.textContent = '';
+                
+                setTimeout(() => {
+                    this.textContent = 'СИГНАЛ АКТИВЕН';
+                    generateStars(starsCount);
+                    
+                    let seconds = 10;
+                    statusText.textContent = `Время: ${seconds} сек`;
+                    
+                    const timer = setInterval(() => {
+                        seconds--;
+                        statusText.textContent = `Время: ${seconds} сек`;
+                        
+                        if (seconds <= 0) {
+                            clearInterval(timer);
+                            setTimeout(() => {
+                                this.textContent = originalText;
+                                this.disabled = false;
+                                isGenerating = false;
+                                numButtons.forEach(btn => btn.disabled = false);
+                                resetCells();
+                                statusText.textContent = 'Сигнал завершен';
+                            }, 500);
+                        }
+                    }, 1000);
+                }, 1500);
+            });
+            
+            // Кнопка закрытия
+            closeButton.addEventListener('click', () => {
+                tg.close();
+            });
+            
+            function clearCells() {
+                document.querySelectorAll('.cell').forEach(cell => {
+                    cell.innerHTML = '';
+                    cell.classList.remove('has-content');
+                });
+            }
+            
+            function generateStars(count) {
+                const cells = document.querySelectorAll('.cell');
+                const starPositions = [];
+                
+                while (starPositions.length < count) {
+                    const pos = Math.floor(Math.random() * 25);
+                    if (!starPositions.includes(pos)) starPositions.push(pos);
+                }
+                
+                cells.forEach((cell, index) => {
+                    if (starPositions.includes(index)) {
+                        const star = document.createElement('div');
+                        star.classList.add('star');
+                        star.innerHTML = '★';
+                        cell.appendChild(star);
+                    }
+                });
+            }
+            
+            function resetCells() {
+                document.querySelectorAll('.cell').forEach(cell => {
+                    cell.innerHTML = '';
+                    cell.classList.add('has-content');
+                });
+            }
+        });
+    </script>
+</body>
+</html>
